@@ -1,0 +1,416 @@
+[2026-12-04 00:52:38,694][__main__][INFO] - 
+Config:
+user: single_user
+dataset:
+  train:
+  - user: 89335547
+    session: 2021-06-03-1622765527-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-02-1622681518-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-04-1622863166-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627003020-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626916256-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627004019-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622885888-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-02-1622679967-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-03-1622764398-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626917264-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622889105-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-03-1622766673-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-04-1622861066-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627001995-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622884635-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626915176-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  val:
+  - user: 89335547
+    session: 2021-06-04-1622862148-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  test:
+  - user: 89335547
+    session: 2021-06-02-1622682789-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  root: ${hydra:runtime.cwd}/data
+to_tensor:
+  _target_: emg2qwerty.transforms.ToTensor
+  fields:
+  - emg_left
+  - emg_right
+channel_mask:
+  _target_: emg2qwerty.transforms.ChannelMask
+  keep:
+  - 0
+  - 8
+band_rotation:
+  _target_: emg2qwerty.transforms.ForEach
+  transform:
+    _target_: emg2qwerty.transforms.RandomBandRotation
+    offsets:
+    - -1
+    - 0
+    - 1
+temporal_jitter:
+  _target_: emg2qwerty.transforms.TemporalAlignmentJitter
+  max_offset: 120
+logspec:
+  _target_: emg2qwerty.transforms.LogSpectrogram
+  n_fft: 64
+  hop_length: 16
+specaug:
+  _target_: emg2qwerty.transforms.SpecAugment
+  n_time_masks: 3
+  time_mask_param: 25
+  n_freq_masks: 2
+  freq_mask_param: 4
+transforms:
+  train:
+  - ${to_tensor}
+  - ${band_rotation}
+  - ${channel_mask}
+  - ${temporal_jitter}
+  - ${logspec}
+  - ${specaug}
+  val:
+  - ${to_tensor}
+  - ${channel_mask}
+  - ${logspec}
+  test: ${transforms.val}
+module:
+  _target_: emg2qwerty.lightning.TDSConvCTCModule
+  in_features: 528
+  mlp_features:
+  - 384
+  block_channels:
+  - 24
+  - 24
+  - 24
+  - 24
+  kernel_width: 32
+datamodule:
+  _target_: emg2qwerty.lightning.WindowedEMGDataModule
+  window_length: 8000
+  padding:
+  - 1800
+  - 200
+optimizer:
+  _target_: torch.optim.Adam
+  lr: 0.001
+lr_scheduler:
+  scheduler:
+    _target_: emg2qwerty.lr_scheduler.LinearWarmupCosineAnnealingLR
+    warmup_epochs: 10
+    max_epochs: ${trainer.max_epochs}
+    warmup_start_lr: 1.0e-08
+    eta_min: 1.0e-06
+  interval: epoch
+decoder:
+  _target_: emg2qwerty.decoder.CTCGreedyDecoder
+seed: 1501
+batch_size: 32
+num_workers: 2
+train: true
+checkpoint: null
+monitor_metric: val/CER
+monitor_mode: min
+trainer:
+  accelerator: gpu
+  devices: 1
+  num_nodes: 1
+  max_epochs: 40
+  default_root_dir: ${hydra:runtime.output_dir}
+callbacks:
+- _target_: pytorch_lightning.callbacks.LearningRateMonitor
+- _target_: pytorch_lightning.callbacks.ModelCheckpoint
+  dirpath: ${hydra:runtime.output_dir}/checkpoints
+  monitor: ${monitor_metric}
+  mode: ${monitor_mode}
+  save_last: true
+  verbose: true
+
+Seed set to 1501
+[2026-12-04 00:52:38,713][__main__][INFO] - Instantiating LightningModule {'_target_': 'emg2qwerty.lightning.TDSConvCTCModule', 'in_features': 528, 'mlp_features': [384], 'block_channels': [24, 24, 24, 24], 'kernel_width': 32}
+[2026-12-04 00:52:39,034][__main__][INFO] - Instantiating LightningDataModule {'_target_': 'emg2qwerty.lightning.WindowedEMGDataModule', 'window_length': 8000, 'padding': [1800, 200]}
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+💡 Tip: For seamless cloud logging and experiment tracking, try installing [litlogger](https://pypi.org/project/litlogger/) to enable LitLogger, which logs metrics and artifacts automatically to the Lightning Experiments platform.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796345562.751679   46249 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796345569.394358   46249 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+[2026-12-04 00:52:50,866][numexpr.utils][INFO] - NumExpr defaulting to 2 threads.
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+┏━━━┳━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+┃   ┃ Name     ┃ Type       ┃ Params ┃ Mode  ┃ FLOPs ┃
+┡━━━╇━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+│ 0 │ model    │ Sequential │  5.3 M │ train │     0 │
+│ 1 │ ctc_loss │ CTCLoss    │      0 │ train │     0 │
+│ 2 │ metrics  │ ModuleDict │      0 │ train │     0 │
+└───┴──────────┴────────────┴────────┴───────┴───────┘
+Trainable params: 5.3 M                                                         
+Non-trainable params: 0                                                         
+Total params: 5.3 M                                                             
+Total estimated model params size (MB): 21.173                                  
+Modules in train mode: 66                                                       
+Modules in eval mode: 0                                                         
+Total FLOPs: 0                                                                  
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Epoch 0, global step 120: 'val/CER' reached 1383.34070 (best 1383.34070), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=0-step=120.ckpt' as top 1
+Epoch 1, global step 240: 'val/CER' reached 100.00000 (best 100.00000), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=1-step=240.ckpt' as top 1
+Epoch 2, global step 360: 'val/CER' was not in top 1
+Epoch 3, global step 480: 'val/CER' was not in top 1
+Epoch 4, global step 600: 'val/CER' was not in top 1
+Epoch 5, global step 720: 'val/CER' was not in top 1
+Epoch 6, global step 840: 'val/CER' was not in top 1
+Epoch 7, global step 960: 'val/CER' was not in top 1
+Epoch 8, global step 1080: 'val/CER' was not in top 1
+Epoch 9, global step 1200: 'val/CER' was not in top 1
+Epoch 10, global step 1320: 'val/CER' was not in top 1
+Epoch 11, global step 1440: 'val/CER' was not in top 1
+Epoch 12, global step 1560: 'val/CER' was not in top 1
+Epoch 13, global step 1680: 'val/CER' was not in top 1
+Epoch 14, global step 1800: 'val/CER' was not in top 1
+Epoch 15, global step 1920: 'val/CER' was not in top 1
+Epoch 16, global step 2040: 'val/CER' was not in top 1
+Epoch 17, global step 2160: 'val/CER' was not in top 1
+Epoch 18, global step 2280: 'val/CER' was not in top 1
+Epoch 19, global step 2400: 'val/CER' was not in top 1
+Epoch 20, global step 2520: 'val/CER' was not in top 1
+Epoch 21, global step 2640: 'val/CER' was not in top 1
+Epoch 22, global step 2760: 'val/CER' was not in top 1
+Epoch 23, global step 2880: 'val/CER' was not in top 1
+Epoch 24, global step 3000: 'val/CER' was not in top 1
+Epoch 25, global step 3120: 'val/CER' was not in top 1
+Epoch 26, global step 3240: 'val/CER' was not in top 1
+Epoch 27, global step 3360: 'val/CER' was not in top 1
+Epoch 28, global step 3480: 'val/CER' was not in top 1
+Epoch 29, global step 3600: 'val/CER' reached 99.97784 (best 99.97784), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=29-step=3600.ckpt' as top 1
+Epoch 30, global step 3720: 'val/CER' reached 99.95570 (best 99.95570), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=30-step=3720.ckpt' as top 1
+Epoch 31, global step 3840: 'val/CER' was not in top 1
+Epoch 32, global step 3960: 'val/CER' reached 99.57909 (best 99.57909), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=32-step=3960.ckpt' as top 1
+Epoch 33, global step 4080: 'val/CER' was not in top 1
+[2026-12-04 01:54:24,024][__main__][INFO] - 
+Config:
+user: single_user
+dataset:
+  train:
+  - user: 89335547
+    session: 2021-06-03-1622765527-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-02-1622681518-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-04-1622863166-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627003020-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626916256-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627004019-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622885888-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-02-1622679967-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-03-1622764398-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626917264-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622889105-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-03-1622766673-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-04-1622861066-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627001995-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622884635-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626915176-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  val:
+  - user: 89335547
+    session: 2021-06-04-1622862148-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  test:
+  - user: 89335547
+    session: 2021-06-02-1622682789-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  root: ${hydra:runtime.cwd}/data
+to_tensor:
+  _target_: emg2qwerty.transforms.ToTensor
+  fields:
+  - emg_left
+  - emg_right
+channel_mask:
+  _target_: emg2qwerty.transforms.ChannelMask
+  keep:
+  - 0
+  - 8
+band_rotation:
+  _target_: emg2qwerty.transforms.ForEach
+  transform:
+    _target_: emg2qwerty.transforms.RandomBandRotation
+    offsets:
+    - -1
+    - 0
+    - 1
+temporal_jitter:
+  _target_: emg2qwerty.transforms.TemporalAlignmentJitter
+  max_offset: 120
+logspec:
+  _target_: emg2qwerty.transforms.LogSpectrogram
+  n_fft: 64
+  hop_length: 16
+specaug:
+  _target_: emg2qwerty.transforms.SpecAugment
+  n_time_masks: 3
+  time_mask_param: 25
+  n_freq_masks: 2
+  freq_mask_param: 4
+transforms:
+  train:
+  - ${to_tensor}
+  - ${band_rotation}
+  - ${channel_mask}
+  - ${temporal_jitter}
+  - ${logspec}
+  - ${specaug}
+  val:
+  - ${to_tensor}
+  - ${channel_mask}
+  - ${logspec}
+  test: ${transforms.val}
+module:
+  _target_: emg2qwerty.lightning.TDSConvCTCModule
+  in_features: 528
+  mlp_features:
+  - 384
+  block_channels:
+  - 24
+  - 24
+  - 24
+  - 24
+  kernel_width: 32
+datamodule:
+  _target_: emg2qwerty.lightning.WindowedEMGDataModule
+  window_length: 8000
+  padding:
+  - 1800
+  - 200
+optimizer:
+  _target_: torch.optim.Adam
+  lr: 0.001
+lr_scheduler:
+  scheduler:
+    _target_: emg2qwerty.lr_scheduler.LinearWarmupCosineAnnealingLR
+    warmup_epochs: 10
+    max_epochs: ${trainer.max_epochs}
+    warmup_start_lr: 1.0e-08
+    eta_min: 1.0e-06
+  interval: epoch
+decoder:
+  _target_: emg2qwerty.decoder.CTCGreedyDecoder
+seed: 1501
+batch_size: 32
+num_workers: 2
+train: true
+checkpoint: null
+monitor_metric: val/CER
+monitor_mode: min
+trainer:
+  accelerator: gpu
+  devices: 1
+  num_nodes: 1
+  max_epochs: 40
+  default_root_dir: ${hydra:runtime.output_dir}
+callbacks:
+- _target_: pytorch_lightning.callbacks.LearningRateMonitor
+- _target_: pytorch_lightning.callbacks.ModelCheckpoint
+  dirpath: ${hydra:runtime.output_dir}/checkpoints
+  monitor: ${monitor_metric}
+  mode: ${monitor_mode}
+  save_last: true
+  verbose: true
+
+Seed set to 1501
+[2026-12-04 01:54:24,546][__main__][INFO] - Instantiating LightningModule {'_target_': 'emg2qwerty.lightning.TDSConvCTCModule', 'in_features': 528, 'mlp_features': [384], 'block_channels': [24, 24, 24, 24], 'kernel_width': 32}
+[2026-12-04 01:54:24,804][__main__][INFO] - Instantiating LightningDataModule {'_target_': 'emg2qwerty.lightning.WindowedEMGDataModule', 'window_length': 8000, 'padding': [1800, 200]}
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+💡 Tip: For seamless cloud logging and experiment tracking, try installing [litlogger](https://pypi.org/project/litlogger/) to enable LitLogger, which logs metrics and artifacts automatically to the Lightning Experiments platform.
+[2026-12-04 01:54:25,085][__main__][INFO] - Resuming training from checkpoint /content/drive/MyDrive/c147/logs/ch4/checkpoints/last.ckpt
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796349268.783068    2355 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796349273.240694    2355 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+[2026-12-04 01:54:33,861][numexpr.utils][INFO] - NumExpr defaulting to 2 threads.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/callbacks/model_checkpoint.py:881: Checkpoint directory /content/drive/MyDrive/c147/logs/ch4/checkpoints exists and is not empty.
+Restoring states from the checkpoint path at /content/drive/MyDrive/c147/logs/ch4/checkpoints/last.ckpt
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+┏━━━┳━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+┃   ┃ Name     ┃ Type       ┃ Params ┃ Mode  ┃ FLOPs ┃
+┡━━━╇━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+│ 0 │ model    │ Sequential │  5.3 M │ train │     0 │
+│ 1 │ ctc_loss │ CTCLoss    │      0 │ train │     0 │
+│ 2 │ metrics  │ ModuleDict │      0 │ train │     0 │
+└───┴──────────┴────────────┴────────┴───────┴───────┘
+Trainable params: 5.3 M                                                         
+Non-trainable params: 0                                                         
+Total params: 5.3 M                                                             
+Total estimated model params size (MB): 21.173                                  
+Modules in train mode: 66                                                       
+Modules in eval mode: 0                                                         
+Total FLOPs: 0                                                                  
+Restored all states from the checkpoint at /content/drive/MyDrive/c147/logs/ch4/checkpoints/last.ckpt
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Epoch 33, global step 4080: 'val/CER' reached 99.22463 (best 99.22463), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=33-step=4080.ckpt' as top 1
+Epoch 34, global step 4200: 'val/CER' was not in top 1
+Epoch 35, global step 4320: 'val/CER' reached 99.06956 (best 99.06956), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=35-step=4320.ckpt' as top 1
+Epoch 36, global step 4440: 'val/CER' reached 98.87018 (best 98.87018), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=36-step=4440.ckpt' as top 1
+Epoch 37, global step 4560: 'val/CER' reached 98.78157 (best 98.78157), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=37-step=4560.ckpt' as top 1
+Epoch 38, global step 4680: 'val/CER' reached 98.42712 (best 98.42712), saving model to '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=38-step=4680.ckpt' as top 1
+Epoch 39, global step 4800: 'val/CER' was not in top 1
+`Trainer.fit` stopped: `max_epochs=40` reached.
+Epoch 39/39 ━━━━━━━━━━━━━━━━━━━━ 120/120 0:01:34 • 0:00:00 1.35it/s v_num: 1.000
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃      Validate metric      ┃       DataLoader 0        ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│          val/CER          │     98.42711639404297     │
+│          val/DER          │            0.0            │
+│          val/IER          │     98.42711639404297     │
+│          val/SER          │            0.0            │
+│         val/loss          │     2.574690341949463     │
+└───────────────────────────┴───────────────────────────┘
+Validation ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7/7 0:00:02 • 0:00:00 2.43it/s 
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Test metric        ┃       DataLoader 0        ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│         test/CER          │      98.638427734375      │
+│         test/DER          │            0.0            │
+│         test/IER          │      98.638427734375      │
+│         test/SER          │            0.0            │
+│         test/loss         │     2.651268720626831     │
+└───────────────────────────┴───────────────────────────┘
+Testing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1 0:00:02 • 0:00:00 0.00it/s 
+{'val_metrics': [{'val/loss': 2.574690341949463,
+                  'val/CER': 98.42711639404297,
+                  'val/IER': 98.42711639404297,
+                  'val/DER': 0.0,
+                  'val/SER': 0.0}],
+ 'test_metrics': [{'test/loss': 2.651268720626831,
+                   'test/CER': 98.638427734375,
+                   'test/IER': 98.638427734375,
+                   'test/DER': 0.0,
+                   'test/SER': 0.0}],
+ 'best_checkpoint': '/content/drive/MyDrive/c147/logs/ch4/checkpoints/epoch=38-step=4680.ckpt'}
