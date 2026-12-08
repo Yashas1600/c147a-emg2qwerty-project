@@ -1,0 +1,468 @@
+/usr/local/lib/python3.13/dist-packages/lightning_lite/__init__.py:29: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  __import__("pkg_resources").declare_namespace(__name__)
+[2026-12-04 05:58:43,546][__main__][INFO] - 
+Config:
+user: single_user
+dataset:
+  train:
+  - user: 89335547
+    session: 2021-06-03-1622765527-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-02-1622681518-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-04-1622863166-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627003020-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626916256-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627004019-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622885888-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-02-1622679967-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-03-1622764398-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626917264-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622889105-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-03-1622766673-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-04-1622861066-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-22-1627001995-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-06-05-1622884635-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  - user: 89335547
+    session: 2021-07-21-1626915176-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  val:
+  - user: 89335547
+    session: 2021-06-04-1622862148-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  test:
+  - user: 89335547
+    session: 2021-06-02-1622682789-keystrokes-dca-study@1-0efbe614-9ae6-4131-9192-4398359b4f5f
+  root: /content/drive/MyDrive/emg2qwerty_data
+to_tensor:
+  _target_: emg2qwerty.transforms.ToTensor
+  fields:
+  - emg_left
+  - emg_right
+band_rotation:
+  _target_: emg2qwerty.transforms.ForEach
+  transform:
+    _target_: emg2qwerty.transforms.RandomBandRotation
+    offsets:
+    - -1
+    - 0
+    - 1
+temporal_jitter:
+  _target_: emg2qwerty.transforms.TemporalAlignmentJitter
+  max_offset: 120
+logspec:
+  _target_: emg2qwerty.transforms.LogSpectrogram
+  n_fft: 64
+  hop_length: 16
+specaug:
+  _target_: emg2qwerty.transforms.SpecAugment
+  n_time_masks: 3
+  time_mask_param: 25
+  n_freq_masks: 2
+  freq_mask_param: 4
+transforms:
+  train:
+  - ${to_tensor}
+  - ${band_rotation}
+  - ${temporal_jitter}
+  - ${logspec}
+  - ${specaug}
+  val:
+  - ${to_tensor}
+  - ${logspec}
+  test: ${transforms.val}
+module:
+  _target_: emg2qwerty.lightning.TDSGRUCTCModule
+  in_features: 528
+  mlp_features:
+  - 384
+  block_channels:
+  - 24
+  - 24
+  - 24
+  - 24
+  kernel_width: 32
+  gru_hidden_size: 256
+  gru_num_layers: 2
+  gru_dropout: 0.3
+datamodule:
+  _target_: emg2qwerty.lightning.WindowedEMGDataModule
+  window_length: 8000
+  padding:
+  - 1800
+  - 200
+optimizer:
+  _target_: torch.optim.Adam
+  lr: 0.001
+lr_scheduler:
+  scheduler:
+    _target_: pl_bolts.optimizers.lr_scheduler.LinearWarmupCosineAnnealingLR
+    warmup_epochs: 10
+    max_epochs: ${trainer.max_epochs}
+    warmup_start_lr: 1.0e-08
+    eta_min: 1.0e-06
+  interval: epoch
+decoder:
+  _target_: emg2qwerty.decoder.CTCGreedyDecoder
+seed: 1501
+batch_size: 32
+num_workers: 4
+train: true
+checkpoint: null
+monitor_metric: val/CER
+monitor_mode: min
+trainer:
+  accelerator: gpu
+  devices: 1
+  num_nodes: 1
+  max_epochs: 40
+  default_root_dir: ${hydra:runtime.output_dir}
+  gradient_clip_val: 1.0
+callbacks:
+- _target_: pytorch_lightning.callbacks.LearningRateMonitor
+- _target_: pytorch_lightning.callbacks.ModelCheckpoint
+  dirpath: ${hydra:runtime.output_dir}/checkpoints
+  monitor: ${monitor_metric}
+  mode: ${monitor_mode}
+  save_last: true
+  verbose: true
+
+Global seed set to 1501
+[2026-12-04 05:58:43,566][__main__][INFO] - Instantiating LightningModule {'_target_': 'emg2qwerty.lightning.TDSGRUCTCModule', 'in_features': 528, 'mlp_features': [384], 'block_channels': [24, 24, 24, 24], 'kernel_width': 32, 'gru_hidden_size': 256, 'gru_num_layers': 2, 'gru_dropout': 0.3}
+[2026-12-04 05:58:43,952][__main__][INFO] - Instantiating LightningDataModule {'_target_': 'emg2qwerty.lightning.WindowedEMGDataModule', 'window_length': 8000, 'padding': [1800, 200]}
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+Missing logger folder: /content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/lightning_logs
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/usr/local/lib/python3.13/dist-packages/pl_bolts/__init__.py:11: FutureWarning: In the future `np.object` will be defined as the corresponding NumPy scalar.
+  if not hasattr(numpy, tp_name):
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+[2026-12-04 05:58:46,775][numexpr.utils][INFO] - NumExpr defaulting to 2 threads.
+/usr/local/lib/python3.13/dist-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+  prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+/usr/local/lib/python3.13/dist-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+  parse = parser.parseString(pattern)
+/usr/local/lib/python3.13/dist-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+  parser.resetCache()
+/usr/local/lib/python3.13/dist-packages/pl_bolts/models/self_supervised/amdim/amdim_module.py:34: UnderReviewWarning: The feature generate_power_seq is currently marked under review. The compatibility with other Lightning projects is not guaranteed and API may change at any time. The API and functionality may change without warning in future releases. More details: https://lightning-bolts.readthedocs.io/en/latest/stability.html
+  "lr_options": generate_power_seq(LEARNING_RATE_CIFAR, 11),
+/usr/local/lib/python3.13/dist-packages/pl_bolts/models/self_supervised/amdim/amdim_module.py:92: UnderReviewWarning: The feature FeatureMapContrastiveTask is currently marked under review. The compatibility with other Lightning projects is not guaranteed and API may change at any time. The API and functionality may change without warning in future releases. More details: https://lightning-bolts.readthedocs.io/en/latest/stability.html
+  contrastive_task: Union[FeatureMapContrastiveTask] = FeatureMapContrastiveTask("01, 02, 11"),
+/usr/local/lib/python3.13/dist-packages/pl_bolts/losses/self_supervised_learning.py:228: UnderReviewWarning: The feature AmdimNCELoss is currently marked under review. The compatibility with other Lightning projects is not guaranteed and API may change at any time. The API and functionality may change without warning in future releases. More details: https://lightning-bolts.readthedocs.io/en/latest/stability.html
+  self.nce_loss = AmdimNCELoss(tclip)
+/usr/local/lib/python3.13/dist-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+  ParserElement.enablePackrat()
+[2026-12-04 05:58:47,952][matplotlib.style.core][WARNING] - In /usr/local/lib/python3.13/dist-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'parseString' deprecated - use 'parse_string'
+[2026-12-04 05:58:47,952][matplotlib.style.core][WARNING] - In /usr/local/lib/python3.13/dist-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'resetCache' deprecated - use 'reset_cache'
+/usr/local/lib/python3.13/dist-packages/hydra/_internal/instantiate/_instantiate2.py:92: UnderReviewWarning: The feature LinearWarmupCosineAnnealingLR is currently marked under review. The compatibility with other Lightning projects is not guaranteed and API may change at any time. The API and functionality may change without warning in future releases. More details: https://lightning-bolts.readthedocs.io/en/latest/stability.html
+  return _target_(*args, **kwargs)
+
+  | Name     | Type       | Params
+----------------------------------------
+0 | model    | Sequential | 8.0 M 
+1 | ctc_loss | CTCLoss    | 0     
+2 | metrics  | ModuleDict | 0     
+----------------------------------------
+8.0 M     Trainable params
+0         Non-trainable params
+8.0 M     Total params
+32.107    Total estimated model params size (MB)
+Sanity Checking: 0it [00:00, ?it/s]/usr/local/lib/python3.13/dist-packages/torch/utils/data/dataloader.py:431: UserWarning: This DataLoader will create 4 worker processes in total. Our suggested max number of worker in current system is 2, which is smaller than what this DataLoader is going to create. Please be aware that excessive worker creation might get DataLoader running slow or even freeze, lower the worker number to avoid potential slowness/freeze if necessary.
+  self.check_worker_number_rationality()
+/usr/local/lib/python3.13/dist-packages/torch/utils/data/dataloader.py:437: UserWarning: This DataLoader will create 4 worker processes in total. Our suggested max number of worker in current system is 2, which is smaller than what this DataLoader is going to create. Please be aware that excessive worker creation might get DataLoader running slow or even freeze, lower the worker number to avoid potential slowness/freeze if necessary.
+  self.check_worker_number_rationality()
+/usr/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=36752) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+Epoch 0:  94% 120/127 [02:05<00:07,  1.05s/it, loss=126, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 0: 100% 127/127 [02:11<00:00,  1.03s/it, loss=126, v_num=0]
+Epoch 0: 100% 127/127 [02:11<00:00,  1.03s/it, loss=126, v_num=0]Epoch 0, global step 120: 'val/CER' reached 404.47498 (best 404.47498), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=0-step=120.ckpt' as top 1
+Epoch 1:  94% 120/127 [01:57<00:06,  1.02it/s, loss=3.35, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 1: 100% 127/127 [02:02<00:00,  1.03it/s, loss=3.35, v_num=0]
+Epoch 1: 100% 127/127 [02:02<00:00,  1.03it/s, loss=3.35, v_num=0]Epoch 1, global step 240: 'val/CER' reached 100.00000 (best 100.00000), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=1-step=240.ckpt' as top 1
+Epoch 2:  94% 120/127 [01:55<00:06,  1.04it/s, loss=3.23, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 2: 100% 127/127 [02:02<00:00,  1.04it/s, loss=3.23, v_num=0]
+Epoch 2: 100% 127/127 [02:02<00:00,  1.04it/s, loss=3.23, v_num=0]Epoch 2, global step 360: 'val/CER' was not in top 1
+Epoch 3:  94% 120/127 [01:56<00:06,  1.03it/s, loss=2.93, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 3: 100% 127/127 [02:01<00:00,  1.04it/s, loss=2.93, v_num=0]
+Epoch 3: 100% 127/127 [02:01<00:00,  1.04it/s, loss=2.93, v_num=0]Epoch 3, global step 480: 'val/CER' was not in top 1
+Epoch 4:  94% 120/127 [01:55<00:06,  1.04it/s, loss=2.51, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 4: 100% 127/127 [02:03<00:00,  1.03it/s, loss=2.51, v_num=0]
+Epoch 4: 100% 127/127 [02:03<00:00,  1.03it/s, loss=2.51, v_num=0]Epoch 4, global step 600: 'val/CER' reached 99.95570 (best 99.95570), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=4-step=600.ckpt' as top 1
+Epoch 5:  94% 120/127 [01:54<00:06,  1.05it/s, loss=2.07, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 5: 100% 127/127 [02:02<00:00,  1.04it/s, loss=2.07, v_num=0]
+Epoch 5: 100% 127/127 [02:02<00:00,  1.04it/s, loss=2.07, v_num=0]Epoch 5, global step 720: 'val/CER' reached 99.51263 (best 99.51263), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=5-step=720.ckpt' as top 1
+Epoch 6:  94% 120/127 [01:56<00:06,  1.03it/s, loss=1.67, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 6: 100% 127/127 [02:03<00:00,  1.03it/s, loss=1.67, v_num=0]
+Epoch 6: 100% 127/127 [02:03<00:00,  1.03it/s, loss=1.67, v_num=0]Epoch 6, global step 840: 'val/CER' reached 70.89056 (best 70.89056), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=6-step=840.ckpt' as top 1
+Epoch 7:  94% 120/127 [01:59<00:06,  1.00it/s, loss=1.3, v_num=0] 
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 7: 100% 127/127 [02:06<00:00,  1.00it/s, loss=1.3, v_num=0]
+Epoch 7: 100% 127/127 [02:06<00:00,  1.00it/s, loss=1.3, v_num=0]Epoch 7, global step 960: 'val/CER' reached 34.38192 (best 34.38192), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=7-step=960.ckpt' as top 1
+Epoch 8:  94% 120/127 [01:59<00:06,  1.00it/s, loss=1.21, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 8: 100% 127/127 [02:07<00:00,  1.00s/it, loss=1.21, v_num=0]
+Epoch 8: 100% 127/127 [02:07<00:00,  1.00s/it, loss=1.21, v_num=0]Epoch 8, global step 1080: 'val/CER' reached 30.08418 (best 30.08418), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=8-step=1080.ckpt' as top 1
+Epoch 9:  94% 120/127 [01:59<00:06,  1.01it/s, loss=1.16, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 9: 100% 127/127 [02:06<00:00,  1.00it/s, loss=1.16, v_num=0]
+Epoch 9: 100% 127/127 [02:06<00:00,  1.00it/s, loss=1.16, v_num=0]Epoch 9, global step 1200: 'val/CER' was not in top 1
+Epoch 10:  94% 120/127 [01:55<00:06,  1.04it/s, loss=1.2, v_num=0] 
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 10: 100% 127/127 [02:01<00:00,  1.05it/s, loss=1.2, v_num=0]
+Epoch 10: 100% 127/127 [02:01<00:00,  1.05it/s, loss=1.2, v_num=0]Epoch 10, global step 1320: 'val/CER' reached 29.44174 (best 29.44174), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=10-step=1320.ckpt' as top 1
+Epoch 11:  94% 120/127 [01:56<00:06,  1.03it/s, loss=1.03, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 11: 100% 127/127 [02:01<00:00,  1.04it/s, loss=1.03, v_num=0]
+Epoch 11: 100% 127/127 [02:01<00:00,  1.04it/s, loss=1.03, v_num=0]Epoch 11, global step 1440: 'val/CER' reached 27.04918 (best 27.04918), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=11-step=1440.ckpt' as top 1
+Epoch 12:  94% 120/127 [01:56<00:06,  1.03it/s, loss=1.01, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 12: 100% 127/127 [02:02<00:00,  1.04it/s, loss=1.01, v_num=0]
+Epoch 12: 100% 127/127 [02:02<00:00,  1.04it/s, loss=1.01, v_num=0]Epoch 12, global step 1560: 'val/CER' reached 25.29907 (best 25.29907), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=12-step=1560.ckpt' as top 1
+Epoch 13:  94% 120/127 [01:54<00:06,  1.04it/s, loss=0.922, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 13: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.922, v_num=0]
+Epoch 13: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.922, v_num=0]Epoch 13, global step 1680: 'val/CER' reached 23.70403 (best 23.70403), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=13-step=1680.ckpt' as top 1
+Epoch 14:  94% 120/127 [01:55<00:06,  1.04it/s, loss=0.893, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 14: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.893, v_num=0]
+Epoch 14: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.893, v_num=0]Epoch 14, global step 1800: 'val/CER' was not in top 1
+Epoch 15:  94% 120/127 [01:54<00:06,  1.05it/s, loss=0.861, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 15: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.861, v_num=0]
+Epoch 15: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.861, v_num=0]Epoch 15, global step 1920: 'val/CER' reached 22.88436 (best 22.88436), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=15-step=1920.ckpt' as top 1
+Epoch 16:  94% 120/127 [01:54<00:06,  1.05it/s, loss=0.787, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 16: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.787, v_num=0]
+Epoch 16: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.787, v_num=0]Epoch 16, global step 2040: 'val/CER' reached 21.35578 (best 21.35578), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=16-step=2040.ckpt' as top 1
+Epoch 17:  94% 120/127 [01:55<00:06,  1.04it/s, loss=0.772, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 17: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.772, v_num=0]
+Epoch 17: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.772, v_num=0]Epoch 17, global step 2160: 'val/CER' was not in top 1
+Epoch 18:  94% 120/127 [01:55<00:06,  1.04it/s, loss=0.766, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 18: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.766, v_num=0]
+Epoch 18: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.766, v_num=0]Epoch 18, global step 2280: 'val/CER' reached 20.46965 (best 20.46965), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=18-step=2280.ckpt' as top 1
+Epoch 19:  94% 120/127 [01:56<00:06,  1.03it/s, loss=0.761, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 19: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.761, v_num=0]
+Epoch 19: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.761, v_num=0]Epoch 19, global step 2400: 'val/CER' was not in top 1
+Epoch 20:  94% 120/127 [01:55<00:06,  1.04it/s, loss=0.687, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 20: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.687, v_num=0]
+Epoch 20: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.687, v_num=0]Epoch 20, global step 2520: 'val/CER' was not in top 1
+Epoch 21:  94% 120/127 [01:53<00:06,  1.06it/s, loss=0.654, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 21: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.654, v_num=0]
+Epoch 21: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.654, v_num=0]Epoch 21, global step 2640: 'val/CER' reached 20.13735 (best 20.13735), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=21-step=2640.ckpt' as top 1
+Epoch 22:  94% 120/127 [01:54<00:06,  1.05it/s, loss=0.588, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 22: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.588, v_num=0]
+Epoch 22: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.588, v_num=0]Epoch 22, global step 2760: 'val/CER' reached 18.74169 (best 18.74169), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=22-step=2760.ckpt' as top 1
+Epoch 23:  94% 120/127 [01:53<00:06,  1.06it/s, loss=0.545, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 23: 100% 127/127 [01:58<00:00,  1.07it/s, loss=0.545, v_num=0]
+Epoch 23: 100% 127/127 [01:58<00:00,  1.07it/s, loss=0.545, v_num=0]Epoch 23, global step 2880: 'val/CER' reached 17.47895 (best 17.47895), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=23-step=2880.ckpt' as top 1
+Epoch 24:  94% 120/127 [01:53<00:06,  1.06it/s, loss=0.54, v_num=0] 
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 24: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.54, v_num=0]
+Epoch 24: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.54, v_num=0]Epoch 24, global step 3000: 'val/CER' was not in top 1
+Epoch 25:  94% 120/127 [01:52<00:06,  1.06it/s, loss=0.513, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 25: 100% 127/127 [01:58<00:00,  1.07it/s, loss=0.513, v_num=0]
+Epoch 25: 100% 127/127 [01:58<00:00,  1.07it/s, loss=0.513, v_num=0]Epoch 25, global step 3120: 'val/CER' was not in top 1
+Epoch 26:  94% 120/127 [01:52<00:06,  1.06it/s, loss=0.46, v_num=0] 
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 26: 100% 127/127 [01:58<00:00,  1.07it/s, loss=0.46, v_num=0]
+Epoch 26: 100% 127/127 [01:58<00:00,  1.07it/s, loss=0.46, v_num=0]Epoch 26, global step 3240: 'val/CER' reached 17.12450 (best 17.12450), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=26-step=3240.ckpt' as top 1
+Epoch 27:  94% 120/127 [01:54<00:06,  1.05it/s, loss=0.429, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 27: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.429, v_num=0]
+Epoch 27: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.429, v_num=0]Epoch 27, global step 3360: 'val/CER' was not in top 1
+Epoch 28:  94% 120/127 [01:55<00:06,  1.04it/s, loss=0.418, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 28: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.418, v_num=0]
+Epoch 28: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.418, v_num=0]Epoch 28, global step 3480: 'val/CER' reached 16.77005 (best 16.77005), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=28-step=3480.ckpt' as top 1
+Epoch 29:  94% 120/127 [01:55<00:06,  1.04it/s, loss=0.378, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 29: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.378, v_num=0]
+Epoch 29: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.378, v_num=0]Epoch 29, global step 3600: 'val/CER' reached 16.03899 (best 16.03899), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=29-step=3600.ckpt' as top 1
+Epoch 30:  94% 120/127 [01:55<00:06,  1.04it/s, loss=0.366, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 30: 100% 127/127 [02:00<00:00,  1.05it/s, loss=0.366, v_num=0]
+Epoch 30: 100% 127/127 [02:00<00:00,  1.05it/s, loss=0.366, v_num=0]Epoch 30, global step 3720: 'val/CER' was not in top 1
+Epoch 31:  94% 120/127 [01:54<00:06,  1.05it/s, loss=0.345, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 31: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.345, v_num=0]
+Epoch 31: 100% 127/127 [02:01<00:00,  1.05it/s, loss=0.345, v_num=0]Epoch 31, global step 3840: 'val/CER' was not in top 1
+Epoch 32:  94% 120/127 [01:53<00:06,  1.06it/s, loss=0.33, v_num=0] 
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 32: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.33, v_num=0]
+Epoch 32: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.33, v_num=0]Epoch 32, global step 3960: 'val/CER' reached 15.92822 (best 15.92822), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=32-step=3960.ckpt' as top 1
+Epoch 33:  94% 120/127 [01:54<00:06,  1.05it/s, loss=0.289, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 33: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.289, v_num=0]
+Epoch 33: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.289, v_num=0]Epoch 33, global step 4080: 'val/CER' reached 15.75100 (best 15.75100), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=33-step=4080.ckpt' as top 1
+Epoch 34:  94% 120/127 [01:56<00:06,  1.03it/s, loss=0.277, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 34: 100% 127/127 [02:01<00:00,  1.04it/s, loss=0.277, v_num=0]
+Epoch 34: 100% 127/127 [02:01<00:00,  1.04it/s, loss=0.277, v_num=0]Epoch 34, global step 4200: 'val/CER' was not in top 1
+Epoch 35:  94% 120/127 [01:55<00:06,  1.04it/s, loss=0.262, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 35: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.262, v_num=0]
+Epoch 35: 100% 127/127 [02:02<00:00,  1.04it/s, loss=0.262, v_num=0]Epoch 35, global step 4320: 'val/CER' was not in top 1
+Epoch 36:  94% 120/127 [01:53<00:06,  1.06it/s, loss=0.267, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 36: 100% 127/127 [01:58<00:00,  1.07it/s, loss=0.267, v_num=0]
+Epoch 36: 100% 127/127 [01:58<00:00,  1.07it/s, loss=0.267, v_num=0]Epoch 36, global step 4440: 'val/CER' reached 15.55162 (best 15.55162), saving model to '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=36-step=4440.ckpt' as top 1
+Epoch 37:  94% 120/127 [01:53<00:06,  1.05it/s, loss=0.26, v_num=0] 
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 37: 100% 127/127 [01:59<00:00,  1.07it/s, loss=0.26, v_num=0]
+Epoch 37: 100% 127/127 [01:59<00:00,  1.07it/s, loss=0.26, v_num=0]Epoch 37, global step 4560: 'val/CER' was not in top 1
+Epoch 38:  94% 120/127 [01:53<00:06,  1.06it/s, loss=0.261, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 38: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.261, v_num=0]
+Epoch 38: 100% 127/127 [02:00<00:00,  1.06it/s, loss=0.261, v_num=0]Epoch 38, global step 4680: 'val/CER' was not in top 1
+Epoch 39:  94% 120/127 [01:53<00:06,  1.06it/s, loss=0.256, v_num=0]
+Validation: 0it [00:00, ?it/s][A
+Validation:   0% 0/7 [00:00<?, ?it/s][A
+Validation DataLoader 0:   0% 0/7 [00:00<?, ?it/s][A
+Epoch 39: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.256, v_num=0]
+Epoch 39: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.256, v_num=0]Epoch 39, global step 4800: 'val/CER' was not in top 1
+`Trainer.fit` stopped: `max_epochs=40` reached.
+Epoch 39: 100% 127/127 [01:59<00:00,  1.06it/s, loss=0.256, v_num=0]
+/usr/local/lib/python3.13/dist-packages/lightning_lite/utilities/cloud_io.py:48: UserWarning: Environment variable TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD detected, since the`weights_only` argument was not explicitly passed to `torch.load`, forcing weights_only=False.
+  return torch.load(f, map_location=map_location)
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+Validation DataLoader 0: 100% 7/7 [00:02<00:00,  2.65it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[1m [0m[1m Runningstage.validating [0m[1m [0m┃[1m                           [0m┃
+┃[1m [0m[1m         metric          [0m[1m [0m┃[1m [0m[1m      DataLoader 0       [0m[1m [0m┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│[36m [0m[36m         val/CER         [0m[36m [0m│[35m [0m[35m   15.551617622375488    [0m[35m [0m│
+│[36m [0m[36m         val/DER         [0m[36m [0m│[35m [0m[35m   2.0159504413604736    [0m[35m [0m│
+│[36m [0m[36m         val/IER         [0m[36m [0m│[35m [0m[35m    2.680549383163452    [0m[35m [0m│
+│[36m [0m[36m         val/SER         [0m[36m [0m│[35m [0m[35m   10.855117797851562    [0m[35m [0m│
+│[36m [0m[36m        val/loss         [0m[36m [0m│[35m [0m[35m   0.5633837580680847    [0m[35m [0m│
+└───────────────────────────┴───────────────────────────┘
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+Testing DataLoader 0: 100% 1/1 [00:30<00:00, 30.64s/it]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[1m [0m[1m  Runningstage.testing   [0m[1m [0m┃[1m                           [0m┃
+┃[1m [0m[1m         metric          [0m[1m [0m┃[1m [0m[1m      DataLoader 0       [0m[1m [0m┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│[36m [0m[36m        test/CER         [0m[36m [0m│[35m [0m[35m   15.928247451782227    [0m[35m [0m│
+│[36m [0m[36m        test/DER         [0m[36m [0m│[35m [0m[35m   1.6857575178146362    [0m[35m [0m│
+│[36m [0m[36m        test/IER         [0m[36m [0m│[35m [0m[35m   2.1180031299591064    [0m[35m [0m│
+│[36m [0m[36m        test/SER         [0m[36m [0m│[35m [0m[35m   12.124486923217773    [0m[35m [0m│
+│[36m [0m[36m        test/loss        [0m[36m [0m│[35m [0m[35m   0.5470024943351746    [0m[35m [0m│
+└───────────────────────────┴───────────────────────────┘
+{'val_metrics': [{'val/loss': 0.5633837580680847,
+                  'val/CER': 15.551617622375488,
+                  'val/IER': 2.680549383163452,
+                  'val/DER': 2.0159504413604736,
+                  'val/SER': 10.855117797851562}],
+ 'test_metrics': [{'test/loss': 0.5470024943351746,
+                   'test/CER': 15.928247451782227,
+                   'test/IER': 2.1180031299591064,
+                   'test/DER': 1.6857575178146362,
+                   'test/SER': 12.124486923217773}],
+ 'best_checkpoint': '/content/drive/MyDrive/emg2qwerty/logs/2026-12-04/05-58-43/checkpoints/epoch=36-step=4440.ckpt'}
