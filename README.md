@@ -8,7 +8,7 @@ All experiments use the course repo ([Calvin-Pang/emg2qwerty](https://github.com
 
 ## Channel ablation (Yashas)
 
-Report sections 2.4, 3.3, and 4.2.
+Report sections 2.4, 3.3, and 4.3.
 
 **Files** (in `channel_ablation/`)
 - `channel_ablation_submission.ipynb`: Colab notebook for all channel ablation runs
