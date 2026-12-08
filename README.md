@@ -8,7 +8,7 @@ All experiments use the course repo ([Calvin-Pang/emg2qwerty](https://github.com
 
 ## Channel ablation (Yashas)
 
-Report sections 2.4, 3.3, and 4.2.
+Report sections 2.4, 3.3, and 4.3.
 
 **Files** (in `channel_ablation/`)
 - `channel_ablation_submission.ipynb`: Colab notebook for all channel ablation runs
@@ -38,9 +38,31 @@ Report sections 2.4, 3.3, and 4.2.
 
 TODO
 
-## Hybrid TDS + GRU
+## Hybrid TDS + GRU (Alex)
 
-TODO
+Report sections 2.3, 3.2, and 4.2.
+
+**Files** (in `hybrid_tds_gru/`)
+- `Hybrid_TDS_GRU.ipynb`: Colab notebook with the model code, config, training commands, checkpoint evaluation, and training curves
+- `hybrid_h256_p0.2.txt`, `hybrid_h256_p0.3.txt`, `hybrid_h128_p0.2.txt`: full training output and final val/test CER for each run
+
+**What it does**
+- Section 2 writes `TDSGRUCTCModule`, which keeps the baseline TDS front end and adds a 2-layer bidirectional GRU before the output layer, plus its config (`model=tds_gru_ctc`).
+- Section 3 has the three 40-epoch training runs (hidden 256 with dropout 0.2, hidden 256 with dropout 0.3, hidden 128 with dropout 0.2), shown with their original outputs.
+- Section 4 re-evaluates the best checkpoint of each run on the validation and test sets.
+- Section 5 plots the training curves.
+
+**Results**
+
+| Hidden | Dropout | Params | Val CER | Test CER |
+|---|---|---|---|---|
+| 256 | 0.2 | 8.0M | 15.60 | 16.38 |
+| 256 | 0.3 (final) | 8.0M | 15.55 | 15.93 |
+| 128 | 0.2 | 6.2M | 16.95 | 17.42 |
+
+**Notes**
+- The only training change from the baseline is gradient clipping at 1.0.
+- At test time the GRU skips cuDNN, since full test sessions are too long for it. Both versions give the same output.
 
 ## Data efficiency (Franco)
 
