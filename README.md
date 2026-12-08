@@ -36,7 +36,33 @@ Report sections 2.4, 3.3, and 4.3.
 
 ## Baseline and LSTM (Charline)
 
-TODO
+Report sections 2.1, 2.2, 3.1, and 4.1.
+
+**Files (in `baseline_lstm/`)**
+
+- `Baseline_and_LSTM_Charline_Chen.ipynb`: Colab notebook for the baseline and LSTM runs, plus the code for Figures 1 and 2
+- `baseline.txt`: full training output and final val/test CER for the baseline
+- `lstm.txt`: full training output for the LSTM (first run, resumed run, and final test run)
+
+**What it does**
+
+- Applies compatibility fixes so the repo runs on Colab's current library versions (numpy 2.x, newer PyTorch checkpoint loading, optional kenlm).
+- "My code changes" adds the LSTM: `RNNEncoder` (in `modules.py`), `RNNCTCModule` (in `lightning.py`), and the `rnn_ctc.yaml` model config. The LSTM replaces only the TDS encoder with a 2-layer bidirectional LSTM (hidden size 256 per direction, dropout 0.2). Everything else matches the baseline, plus gradient clipping (max norm 1.0).
+- Trains the baseline TDS model and the LSTM.
+- Makes Figure 1 (validation CER per epoch) and Figure 2 (test error breakdown) from the training logs.
+
+**Results**
+
+| Model | Params | Val CER | Test CER |
+|---|---|---|---|
+| Baseline (TDS) | 5.3M | 21.98 | 23.84 |
+| LSTM | 4.1M | 19.83 | 20.90 |
+
+**Notes**
+
+- The LSTM run was cut off by the Colab GPU limit during epoch 32 and resumed from its last checkpoint (`hydra.job.chdir=True`).
+- The test step crashed at the end of training because the full test session was too long for cuDNN. `RNNEncoder` falls back to PyTorch's non-cuDNN LSTM in that case, and the best checkpoint (epoch 38) was then tested separately.
+- The cell outputs are from the original runs. The log folder paths in the resume, test, and figure cells point to my runs and should be changed for a new run.
 
 ## Hybrid TDS + GRU (Alex)
 
