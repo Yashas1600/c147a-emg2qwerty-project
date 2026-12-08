@@ -6,34 +6,6 @@ Team: Alex Yoon, Charline Chen, Franco Cachay, Yashas Shashidhara
 
 All experiments use the course repo ([Calvin-Pang/emg2qwerty](https://github.com/Calvin-Pang/emg2qwerty)), the single-user data for subject #89335547 (from the course Box link), and the provided train/val/test splits. All models were trained for 40 epochs on a Colab T4 GPU.
 
-## Channel ablation (Yashas)
-
-Report sections 2.4, 3.3, and 4.3.
-
-**Files** (in `channel_ablation/`)
-- `channel_ablation_submission.ipynb`: Colab notebook for all channel ablation runs
-- `ch32.txt`, `ch16.txt`, `ch8.txt`, `ch4.txt`: full training output and final val/test CER for each run
-
-**What it does**
-- Step 2 adds a `ChannelMask` transform that zeros out dropped electrode channels, so the model and input shape stay the same. Kept electrodes are evenly spaced, with the same indices on both bands.
-- Step 3 downloads the data from the course Box link.
-- Step 4 has compatibility fixes so the repo runs on Colab's current library versions.
-- Step 6 trains the baseline TDS model with 32, 16, 8, and 4 channels.
-
-**Results**
-
-| Channels (per band) | Val CER | Test CER |
-|---|---|---|
-| 32 (16) | 24.30 | 25.98 |
-| 16 (8) | 33.45 | 33.69 |
-| 8 (4) | 69.36 | 69.16 |
-| 4 (2) | 98.43 | 98.64 |
-
-**Notes**
-- The 4-channel run was interrupted and resumed from its epoch 33 checkpoint (`hydra.job.chdir=True`).
-- - Setup cells were cleaned up for readability (the same code changes, written out more readably). Results for all four runs are in the log files above, since the 32 and 16-channel cell outputs were cleared after a Colab reset.
-- Note on error metrics: the repo's `IER` counts characters the model missed and `DER` counts extra characters it typed (see `emg2qwerty/metrics.py`).
-
 ## Baseline and LSTM (Charline)
 
 Report sections 2.1, 2.2, 3.1, and 4.1.
@@ -89,6 +61,34 @@ Report sections 2.3, 3.2, and 4.2.
 **Notes**
 - The only training change from the baseline is gradient clipping at 1.0.
 - At test time the GRU skips cuDNN, since full test sessions are too long for it. Both versions give the same output.
+
+## Channel ablation (Yashas)
+
+Report sections 2.4, 3.3, and 4.3.
+
+**Files** (in `channel_ablation/`)
+- `channel_ablation_submission.ipynb`: Colab notebook for all channel ablation runs
+- `ch32.txt`, `ch16.txt`, `ch8.txt`, `ch4.txt`: full training output and final val/test CER for each run
+
+**What it does**
+- Step 2 adds a `ChannelMask` transform that zeros out dropped electrode channels, so the model and input shape stay the same. Kept electrodes are evenly spaced, with the same indices on both bands.
+- Step 3 downloads the data from the course Box link.
+- Step 4 has compatibility fixes so the repo runs on Colab's current library versions.
+- Step 6 trains the baseline TDS model with 32, 16, 8, and 4 channels.
+
+**Results**
+
+| Channels (per band) | Val CER | Test CER |
+|---|---|---|
+| 32 (16) | 24.30 | 25.98 |
+| 16 (8) | 33.45 | 33.69 |
+| 8 (4) | 69.36 | 69.16 |
+| 4 (2) | 98.43 | 98.64 |
+
+**Notes**
+- The 4-channel run was interrupted and resumed from its epoch 33 checkpoint (`hydra.job.chdir=True`).
+- - Setup cells were cleaned up for readability (the same code changes, written out more readably). Results for all four runs are in the log files above, since the 32 and 16-channel cell outputs were cleared after a Colab reset.
+- Note on error metrics: the repo's `IER` counts characters the model missed and `DER` counts extra characters it typed (see `emg2qwerty/metrics.py`).
 
 ## Data efficiency (Franco)
 
