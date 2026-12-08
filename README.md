@@ -62,7 +62,7 @@ Report sections 2.1, 2.2, 3.1, and 4.1.
 
 - The LSTM run was cut off by the Colab GPU limit during epoch 32 and resumed from its last checkpoint (`hydra.job.chdir=True`).
 - The test step crashed at the end of training because the full test session was too long for cuDNN. `RNNEncoder` falls back to PyTorch's non-cuDNN LSTM in that case, and the best checkpoint (epoch 38) was then tested separately.
-- The cell outputs are from the original runs. The log folder paths in the resume, test, and figure cells point to my runs and need to be changed for a new run.
+- The cell outputs are from the original runs. The log folder paths in the resume, test, and figure cells point to my runs and should be changed for a new run.
 
 ## Hybrid TDS + GRU
 
