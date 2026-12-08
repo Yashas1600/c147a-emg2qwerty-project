@@ -1,0 +1,16 @@
+Training sessions: 8
+Epochs completed: 40
+Optimizer updates: 2320
+Best validation epoch (1-based): 39
+
+TensorBoard/CER scalars are already expressed as percentages.
+
+val/CER (selected checkpoint): 47.93974304
+test/CER: 48.30343628
+test/SER (substitutions): 13.83185673
+test/IER (missed characters): 33.58547592
+test/DER (extra characters): 0.88610333
+
+Training and validation history: events.out.tfevents.1796384939.aa12ee556319
+Validation of the selected checkpoint: events.out.tfevents.1796387021.aa12ee556319
+Test of the selected checkpoint: events.out.tfevents.1796387027.aa12ee556319
