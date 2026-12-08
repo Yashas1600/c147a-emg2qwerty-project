@@ -51,5 +51,5 @@ We trained the same TDS model on 8 and 16 recordings from the same participant f
 | 16 | 22.02% | 24.31% | 4,800 |
 | 8 | 47.94% | 48.30% | 2,320 |
 
-With 8 sessions, test CER rose by 23.99 percentage points, mostly because the model missed more characters. Using fewer sessions under the same 40-epoch budget also meant fewer optimizer updates.
+With 8 sessions, test CER rose by 23.99 percentage points, mostly because the model missed more characters. Using fewer sessions under the same 40-epoch budget also meant fewer optimizer updates. [Colab notebook](data_efficiency/data_efficiency_submission.ipynb) has the setup, training code, and figure, and the saved configs and logs are in [the 8-session run](data_efficiency/runs/train08/) and [the 16-session run](data_efficiency/runs/train16/).
 
