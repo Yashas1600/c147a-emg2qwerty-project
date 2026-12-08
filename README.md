@@ -42,6 +42,14 @@ TODO
 
 TODO
 
-## Data efficiency
+## Data efficiency (Franco)
 
-TODO
+We trained the same TDS model on 8 and 16 recordings from the same participant for 40 epochs, using the same validation and test recordings for both runs. We picked each checkpoint by its lowest validation character error rate (CER). You can see report Sections 2.5, 3.4, and 4.4 for more.
+
+| Training sessions | Best validation CER | Test CER | Optimizer updates |
+| ---: | ---: | ---: | ---: |
+| 16 | 22.02% | 24.31% | 4,800 |
+| 8 | 47.94% | 48.30% | 2,320 |
+
+With 8 sessions, test CER rose by 23.99 percentage points, mostly because the model missed more characters. Using fewer sessions under the same 40-epoch budget also meant fewer optimizer updates.
+
